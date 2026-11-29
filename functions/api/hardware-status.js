@@ -298,15 +298,14 @@ function summarizeIntegrity(raw) {
     snapshot?.findingCount,
   ], 0);
 
-  const critical = firstFinite([
-    metrics.siteCriticalFindingCount,
-    snapshot?.severityCounts?.critical,
-  ], 0) + firstFinite([
-    snapshot?.severityCounts?.error,
-  ], 0);
+  const criticalOnly = firstNullable([snapshot?.severityCounts?.critical]);
+  const errorOnly = firstNullable([snapshot?.severityCounts?.error]);
+  // siteCriticalFindingCount already combines critical and error severities.
+  const critical = firstNullable([metrics.siteCriticalFindingCount])
+    ?? (criticalOnly !== null && errorOnly !== null ? criticalOnly + errorOnly : null);
 
   const systemStatus = String(data.system?.status || '').toLowerCase();
-  const status = systemStatus === 'warning' || problems > 0 || critical > 0 ? 'attention' : 'healthy';
+  const status = systemStatus === 'warning' || problems > 0 || critical > 0 ? 'attention' : critical === null ? 'unknown' : 'healthy';
 
   return {
     id: 'integrity', name: 'Integrity', available: true,
@@ -315,6 +314,8 @@ function summarizeIntegrity(raw) {
     problemPageCount: problems,
     findingCount: findings,
     criticalErrorFindingCount: critical,
+    criticalFindingCount: criticalOnly,
+    errorFindingCount: errorOnly,
     warningFindingCount: firstFinite([
       metrics.siteWarningFindingCount,
       snapshot?.severityCounts?.warning,

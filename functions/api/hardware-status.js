@@ -487,6 +487,7 @@ function firstNullable(values) {
 
 function firstFinite(values, fallback) {
   for (const value of values) {
+    if (value === null || value === undefined || value === '') continue;
     const n = Number(value);
     if (Number.isFinite(n)) return n;
   }
@@ -516,5 +517,7 @@ function projectGptHealth(raw) {
  const d=raw.data;
  const age=Date.now()-Date.parse(d?.checkedAt);
  const valid=raw.available&&d?.schemaVersion===1&&d.service==='ocean-liner-gpt'&&Number.isFinite(age)&&age>=-60000&&age<=900000&&['healthy','degraded'].includes(d.status);
- return {status:valid?d.status:'unknown',checkedAt:valid?d.checkedAt:null,maxAgeMinutes:15};
+ const checks={};
+ if(valid)for(const key of ['runtime','archiveConnection','searchTool','retrievalTool']){const value=d.checks?.[key];checks[key]=['healthy','degraded','unknown'].includes(value)?value:'unknown';}
+ return {status:valid?d.status:'unknown',checkedAt:valid?d.checkedAt:null,maxAgeMinutes:15,checks};
 }

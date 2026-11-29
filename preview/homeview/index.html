@@ -30,7 +30,7 @@ function diagnostics(d,publicState){
  else if(r.phase==='running')detail(4,'Scheduled workflow in progress');
  else if(r.status==='stale')detail(4,'Scheduled run overdue');
  const integrity=source(d.integrity);
- if(integrity==='attention')detail(5,[count(d.integrity.criticalErrorFindingCount,'critical errors'),count(d.integrity.problemPageCount,'problem pages'),count(d.integrity.findingCount,'findings')].filter(Boolean).join(' · ')||'Integrity monitor flagged');
+ if(integrity==='attention')detail(5,[count(d.integrity.criticalErrorFindingCount,'critical/error findings'),count(d.integrity.problemPageCount,'problem pages'),count(d.integrity.findingCount,'findings')].filter(Boolean).join(' · ')||'Integrity monitor flagged');
  else if(integrity==='unknown')detail(5,'Audit telemetry unavailable');
 }
 function fresh(v,max=180){const t=Date.parse(v);return Number.isFinite(t)&&Date.now()-t>=-60000&&Date.now()-t<=max*60000}

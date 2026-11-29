@@ -1,3 +1,4 @@
+import { researchHealth } from './research-agent/health.js';
 const SOURCES = {
   siteHealth: 'https://site-health.oceanliners.net/api/site-health-snapshot',
   errors: 'https://errors.oceanliners.net/api/status',
@@ -14,13 +15,15 @@ const MINIMUM_POLL_SECONDS = 30;
 export async function onRequestGet({ env } = {}) {
   const startedAt = Date.now();
 
-  const [siteHealthRaw, errorsRaw, speedRaw, integrityRaw, opsStateRaw, opsDevicesRaw] = await Promise.all([
+  const [siteHealthRaw, errorsRaw, speedRaw, integrityRaw, opsStateRaw, opsDevicesRaw, gptRaw, researchAgent] = await Promise.all([
     getJson(SOURCES.siteHealth),
     getJson(SOURCES.errors),
     getJson(SOURCES.speed),
     getJson(SOURCES.integrity),
     getOpsJson(env, '/api/operational-state'),
     getOpsJson(env, '/api/devices'),
+    getJson('https://ocean-liner-archive-mcp.75tqx86g8q.workers.dev/api/ops-health'),
+    researchHealth(env),
   ]);
 
   const siteHealth = summarizeSiteHealth(siteHealthRaw);
@@ -85,6 +88,8 @@ export async function onRequestGet({ env } = {}) {
       sourceCount: sourceStates.length,
       attentionCount: attention,
     },
+    oceanLinerGpt: projectGptHealth(gptRaw),
+    researchAgent,
     siteHealth,
     errors,
     speed,
@@ -505,4 +510,11 @@ function json(value, status = 200) {
     status,
     headers: corsHeaders(),
   });
+}
+
+function projectGptHealth(raw) {
+ const d=raw.data;
+ const age=Date.now()-Date.parse(d?.checkedAt);
+ const valid=raw.available&&d?.schemaVersion===1&&d.service==='ocean-liner-gpt'&&Number.isFinite(age)&&age>=-60000&&age<=900000&&['healthy','degraded'].includes(d.status);
+ return {status:valid?d.status:'unknown',checkedAt:valid?d.checkedAt:null,maxAgeMinutes:15};
 }

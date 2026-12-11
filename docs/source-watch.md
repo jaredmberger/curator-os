@@ -1,0 +1,6 @@
+# Source Watch
+Open Source Watch from the Research lifecycle navigation. Register a guide slug, source URL, source type, unresolved question, status and next review date. Review due watches, open the original source, and append an observation or closure decision. New evidence leads are not verified facts; route supported conclusions through the existing editorial review process. No guide is edited by this feature.
+
+Records are stored individually in the existing CURATOROS_RECORDS KV binding under source-watch: UUID keys. The page disables writes if the API cannot be reached. The export button produces a separate JSON snapshot; the existing institutional recovery export does not include these new keys. Retain separate exports until recovery integration is implemented. KV is eventually consistent; the timestamp check is best-effort conflict detection, not an atomic lock. This first increment is manual, not a scheduled crawler or notification service. No existing watch data is imported.
+
+Acceptance: verify navigation on iPad, create a watch, reload on another device, filter due entries, append an observation, close with a decision, export JSON, and test unavailable KV behavior. Confirm the page is behind the existing CuratorOS access boundary. Run npm run check and the Pages build before merging.

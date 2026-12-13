@@ -37,7 +37,14 @@ function installOpsHealthStrip(){
     </a>
     <a class="ops-health-more" href="https://ops.oceanlinercurator.com/" target="_blank" rel="noopener">Curator Ops →</a>
   `;
-  topbar.insertAdjacentElement('afterend',strip);
+  const monitoring=document.createElement('details');
+  monitoring.className='command-monitoring';
+  const summary=document.createElement('summary');
+  summary.textContent='Detailed monitoring checks';
+  monitoring.append(summary,strip);
+  const workspace=document.querySelector('#app');
+  if(workspace)workspace.insertAdjacentElement('afterend',monitoring);
+  else topbar.insertAdjacentElement('afterend',monitoring);
 
   const refresh=document.createElement('button');
   refresh.type='button';
@@ -81,6 +88,8 @@ async function loadOpsHealth(strip){
   }
 }
 
+function stripStates(monitoring){return [...monitoring.querySelectorAll('[data-ops-health]')].map(card=>card.dataset.state||'unknown');}
+
 function renderOpsHealth(card,check){
   const labels={healthy:'Healthy',warming:'Warming',observing:'Observing',degraded:'Degraded',persistent:'Persistent',attention:'Attention',unknown:'Unknown'};
   const reasons={
@@ -104,6 +113,12 @@ function renderOpsHealth(card,check){
   card.querySelector('.ops-health-dot').className=`ops-health-dot ${displayState}`;
   card.querySelector('[data-ops-state]').textContent=label;
   card.dataset.state=displayState;
+  const monitoring=card.closest('.command-monitoring');
+  if(monitoring){
+    const states=Array.from(stripStates(monitoring));
+    const attention=states.filter(state=>state!=='healthy').length;
+    monitoring.querySelector('summary').textContent='Detailed monitoring checks'+(attention?' · '+attention+' not confirmed healthy':'');
+  }
   let detailEl=card.querySelector('.ops-health-detail');
   if(!detailEl){
     detailEl=document.createElement('small');

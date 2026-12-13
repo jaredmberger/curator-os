@@ -73,7 +73,11 @@ const appSource=await readFile(new URL('../preview/app-shell.js',import.meta.url
 const healthSource=appSource.slice(appSource.indexOf('async function loadOpsHealth('),appSource.indexOf('function escapeHtml('));
 function card(){
   const nodes={'.ops-health-dot':{},'[data-ops-state]':{}};
-  return {dataset:{opsHealth:'journey'},querySelector:key=>nodes[key]||null,append:el=>{nodes['.ops-health-detail']=el},nodes};
+  const summary={textContent:'Detailed monitoring checks'};
+  const c={dataset:{opsHealth:'journey'},querySelector:key=>nodes[key]||null,append:el=>{nodes['.ops-health-detail']=el},nodes,summary};
+  const monitoring={querySelector:key=>key==='summary'?summary:null,querySelectorAll:key=>key==='[data-ops-health]'?[c]:[]};
+  c.closest=key=>key==='.command-monitoring'?monitoring:null;
+  return c;
 }
 test('display distinguishes setup, stale, partial failure and recovery; uses same-origin fetch',async()=>{
   const c=card(); let next;
@@ -92,8 +96,10 @@ test('display distinguishes setup, stale, partial failure and recovery; uses sam
     next={schemaVersion:1,checks:{journey:check}};await context.loadOpsHealth(strip);
     assert.equal(c.nodes['[data-ops-state]'].textContent,label);
     assert.ok(c.nodes['.ops-health-detail'].textContent);
+    assert.equal(c.summary.textContent,label==='Healthy'?'Detailed monitoring checks':'Detailed monitoring checks · 1 not confirmed healthy');
   }
   next=new Error('network unavailable');await context.loadOpsHealth(strip);
   assert.equal(c.nodes['[data-ops-state]'].textContent,'Unavailable');
   assert.equal(c.nodes['.ops-health-dot'].className,'ops-health-dot unknown');
+  assert.equal(c.summary.textContent,'Detailed monitoring checks · 1 not confirmed healthy');
 });

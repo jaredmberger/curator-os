@@ -116,39 +116,44 @@ function bind(){
   if(refresh)refresh.addEventListener('click',render);
 }
 
+let renderGeneration=0;
 async function render(){
+  const generation=++renderGeneration;
   if(!APP)return;
   activate();
   var local=localSummary();
   APP.innerHTML='<section class="panel overview-loading"><span class="eyebrow">Operator overview</span><h3>CuratorOS at a glance</h3><p>Loading current operational state…</p></section>';
   var system=await fetchSystem();
-  if(!BUTTON||!BUTTON.classList.contains('active'))return;
+  if(generation!==renderGeneration||!BUTTON||!BUTTON.classList.contains('active'))return;
+  local=localSummary();
   var attention=attentionItems(local,system);
   var systemState=(system&&system.system&&system.system.state)||'unknown';
   var incidents=Number((system&&system.system&&system.system.activeIncidentCount)||0);
   var devices=system&&system.devices;
-  var healthy=systemState==='healthy';
+
 
   APP.innerHTML=
-    '<section class="overview-hero panel"><div><span class="eyebrow">Operator overview</span><h3>'+(healthy?'Ready to work':system?'Review before continuing':'System status unavailable')+'</h3><p>'+(healthy?'CuratorOS has no confirmed operational issue requiring attention.':'System health and research work are separated here so transient noise does not become a false alarm.')+'</p></div><button type="button" data-overview-refresh>Refresh</button></section>'+
-    '<section class="overview-status-grid">'+
-      '<article class="overview-status-card '+esc(systemState)+'"><span>System</span><strong>'+esc(stateLabel(systemState))+'</strong><small>'+(system?String(incidents)+' active incident'+(incidents===1?'':'s'):'Status endpoint unavailable')+'</small><a href="https://ops.oceanlinercurator.com/" target="_blank" rel="noopener">Curator Ops →</a></article>'+
-      '<article class="overview-status-card"><span>Public site</span><strong>'+esc(publicLabel((system&&system.system&&system.system.publicSite)||'unknown'))+'</strong><small>OceanLiners.net availability</small><a href="https://oceanliners.net/" target="_blank" rel="noopener">Open site →</a></article>'+
-      '<article class="overview-status-card"><span>Physical devices</span><strong>'+((devices&&devices.available===false)?'Unavailable':String(Number((devices&&devices.online)||0))+' online')+'</strong><small>'+String(Number((devices&&devices.quiet)||0))+' quiet · '+String(Number((devices&&devices.stale)||0))+' stale</small><a href="https://ops.oceanlinercurator.com/devices" target="_blank" rel="noopener">Review devices →</a></article>'+
-      '<article class="overview-status-card"><span>Permanent corpus</span><strong>'+String(local.records)+'</strong><small>'+String(local.ships)+' ship records · '+(local.projectPermanent?'durable KV confirmed':'cache/local state')+'</small><button type="button" data-overview-open="records">Project Records →</button></article>'+
-    '</section>'+
-    '<section class="panel overview-attention"><div class="overview-section-head"><div><span class="eyebrow">Needs attention</span><h3>'+(attention.length?String(attention.length)+' item'+(attention.length===1?'':'s')+' worth looking at':'Nothing urgent')+'</h3></div></div><div class="overview-attention-list">'+(attention.length?attention.map(attentionCard).join(''):'<p class="overview-clear">No confirmed system issue, pending curatorial decision, or durability warning is currently surfaced here.</p>')+'</div></section>'+
-    '<section class="overview-work-grid">'+
-      '<article class="panel overview-work-card"><span class="eyebrow">Research work</span><strong>'+String(local.queue)+'</strong><h4>Open Research Queue items</h4><p>Missing facts, evidence gaps, relationship gaps, and active discovery work.</p><button type="button" data-overview-open="research-queue">Open Research Queue</button></article>'+
-      '<article class="panel overview-work-card"><span class="eyebrow">Curatorial decisions</span><strong>'+String(local.conclusions)+'</strong><h4>Conclusions awaiting review</h4><p>Investigation results waiting for an explicit accept, return, or dismiss decision.</p><button type="button" data-overview-open="conclusion-review">Open Conclusion Review</button></article>'+
-      '<article class="panel overview-work-card"><span class="eyebrow">Final knowledge gate</span><strong>'+String(local.ready)+'</strong><h4>Ready for incorporation</h4><p>Promotion packages that have completed review and are ready for final incorporation.</p><button type="button" data-overview-open="incorporation-review">Open Incorporation Review</button></article>'+
-    '</section>'+
-    '<section class="panel overview-actions"><span class="eyebrow">Continue working</span><h3>Common next actions</h3><div class="overview-action-grid">'+
-      '<button type="button" data-overview-open="records"><strong>Project Records</strong><span>Browse or edit the permanent corpus.</span></button>'+
-      '<button type="button" data-overview-open="extract-knowledge"><strong>Extract Knowledge</strong><span>Turn a ship guide into structured knowledge.</span></button>'+
-      '<button type="button" data-overview-open="site-sync"><strong>Site / Knowledge Sync</strong><span>Compare the public site with the institutional corpus.</span></button>'+
-      '<button type="button" data-overview-open="research-desk"><strong>Research Desk</strong><span>Look for patterns and research opportunities.</span></button>'+
-    '</div></section>';
+    '<div class="command-center">'+
+    '<section class="overview-hero"><div><span class="eyebrow">Institutional command center</span><h3>Overview</h3><p>Research, knowledge and stewardship.</p></div><button type="button" data-overview-refresh>Refresh</button></section>'+
+    '<section class="panel command-state"><h3>Institutional state</h3><div class="command-metrics">'+
+    '<button type="button" data-overview-open="records"><span>Project Records</span><strong>'+local.records+'</strong><small>'+local.ships+' ship records · '+(local.projectPermanent?'Durable KV confirmed':'Durability unconfirmed')+'</small></button>'+
+    '<div><span>Research state</span><strong>'+(local.researchPermanent?'Durable':'Unconfirmed')+'</strong><small>'+(local.researchPermanent?'KV confirmed':'Local/cache state')+'</small></div>'+
+    '<a href="https://ops.oceanlinercurator.com/"><span>System health</span><strong>'+esc(stateLabel(systemState))+'</strong><small>'+(system?incidents+' active incidents':'Status unavailable')+'</small></a></div></section>'+
+    '<section class="panel overview-attention"><div class="overview-section-head"><h3>Needs attention</h3><span class="command-count">'+attention.length+'</span></div><div class="overview-attention-list">'+(attention.length?attention.map(attentionCard).join(''):'<p class="overview-clear">No pending decisions or confirmed warnings surfaced.</p>')+'</div></section>'+
+    '<section class="panel command-work"><h3>Research &amp; knowledge</h3><div class="command-work-links">'+
+    '<button type="button" data-overview-open="research-queue"><strong>Open Research Queue items</strong><span>'+local.queue+' →</span></button>'+
+    '<button type="button" data-overview-open="records"><strong>Project Records</strong><span>→</span></button>'+
+    '<button type="button" data-overview-open="research-desk"><strong>Research Desk</strong><span>→</span></button>'+
+    '<a href="./source-watch.html"><strong>Source Watch</strong><span>→</span></a>'+
+    '<a href="./research-library.html"><strong>Historical Research Library</strong><span>→</span></a>'+
+    '<a href="./stewardship.html"><strong>Stewardship Dashboard</strong><span>→</span></a>'+
+    '<button type="button" data-overview-open="conclusion-review"><strong>Conclusions awaiting review</strong><span>→</span></button>'+
+    '<button type="button" data-overview-open="incorporation-review"><strong>Ready for incorporation</strong><span>→</span></button>'+
+    '</div></section>'+
+    '<details class="panel command-operations"><summary>Operational monitoring</summary><div class="command-work-links">'+
+    '<a href="https://oceanliners.net/"><strong>Public site</strong><span>'+esc(publicLabel(system?.system?.publicSite))+'</span></a>'+
+    '<a href="https://ops.oceanlinercurator.com/devices"><strong>Physical devices</strong><span>'+(!devices||devices.available===false?'Unavailable':esc(String(devices.online??0)+' online · '+String(devices.stale??0)+' stale'))+'</span></a>'+
+    '<a href="https://ops.oceanlinercurator.com/"><strong>Curator Ops</strong><span>→</span></a></div></details></div>';
   bind();
 }
 

@@ -20,3 +20,12 @@ assert.match(nav,/overview:\{selector:'#overview'\}/);
 assert.doesNotMatch(shell,/setTimeout\(\(\)=>recordsButton\?\.click\(\),0\)/);
 
 console.log('CuratorOS overview contract checks passed');
+
+assert.match(html,/class="workspace-menu"/);
+assert.match(html,/https:\/\/launch\.oceanliners\.net\//);
+assert.match(overview,/class="command-center"/);
+assert.match(overview,/Institutional state/);
+assert.match(overview,/class="panel command-operations"/);
+assert.match(overview,/generation!==renderGeneration/);
+assert.match(shell,/monitoring\.append\(summary,strip\)/);
+assert.match(shell,/\/api\/ops-health/);
